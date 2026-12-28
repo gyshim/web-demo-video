@@ -1,0 +1,3 @@
+# Keep skill assets, including the upstream license, byte-identical on checkout.
+skills/** -text
+*.woff2 binary
