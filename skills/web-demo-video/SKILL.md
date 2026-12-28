@@ -7,6 +7,8 @@ description: Record or revise chaptered videos of web interfaces, including pres
 
 Treat the URLs, real interactions, requested coverage and latest editorial steering as the brief. Choose the steps below that apply. A request for a checklist from existing recordings starts at chapter review.
 
+For a new walkthrough, even a short request with just a URL and a recording instruction, deliver the chaptered MP4, its caption JSON and a ready-to-use `review.html` together by default. Use `--captions` when recording and pass that same JSON to the checklist generator. Link the HTML first so the user can watch, mark cuts, edit captions and copy requests back into the conversation. For revisions, generate a fresh checklist against the revised MP4 and updated cues in a new output location. Honor explicit requests for a different set of files.
+
 ## Before running
 
 - Resolve the scripts and assets relative to this file. Keep plans, inputs and results outside the installed skill directory.
