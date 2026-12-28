@@ -8,6 +8,7 @@ import { setTimeout as hold } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { parseArgs, promisify } from 'node:util';
 import { createCaptureOverlay } from './capture-overlay.mjs';
+import { scrollByWheel, zoomTo } from './walkthrough.mjs';
 import { probeVideo, sha256 } from './chapter-media.mjs';
 
 const viewport = { width: 1920, height: 1080 };
@@ -23,6 +24,8 @@ function escapeMetadata(title) {
 async function capture(browser, plan, workDir) {
   const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
   await page.goto(plan.url);
+  // The dedicated page stays open through sign-in and capture. No auth state is exported.
+  await plan.waitForLogin?.(page);
   await plan.prepare?.(page);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
@@ -72,6 +75,7 @@ async function capture(browser, plan, workDir) {
     await plan.record({
       page,
       hold,
+      get pointer() { return { ...overlay.position }; },
       chapter(title) {
         const frame = now();
         if (typeof title !== 'string' || !title.trim() || /[\r\n]/.test(title)) {
@@ -90,23 +94,18 @@ async function capture(browser, plan, workDir) {
       },
       async click(locator, options) { await overlay.click(locator, options); },
       async moveTo(point) { await overlay.moveTo(point); },
-      async type(locator, text) {
+      async type(locator, text, { delayMs = 65 } = {}) {
+        if (!Number.isFinite(delayMs) || delayMs < 0) throw new RangeError('Invalid typing delay');
         await overlay.click(locator);
         await page.keyboard.press('ControlOrMeta+a');
         await page.keyboard.press('Backspace');
         for (const { segment } of new Intl.Segmenter().segment(text)) {
           await page.keyboard.insertText(segment);
-          await hold(36);
+          await hold(delayMs);
         }
       },
-      async scroll(pixels) {
-        if (!Number.isFinite(pixels)) throw new Error('Specify a finite vertical scroll in pixels');
-        const steps = 10;
-        for (let i = 1; i <= steps; i++) {
-          await page.mouse.wheel(0, Math.round(pixels * i / steps) - Math.round(pixels * (i - 1) / steps));
-          await hold(30);
-        }
-      },
+      async scroll(distance) { await scrollByWheel(page, distance); },
+      async zoomTo(locator, options) { await zoomTo(page, overlay, locator, options); },
       async raise() { await overlay.raise(); },
       async restoreOverlay() {
         overlay = await createCaptureOverlay(page, { start: overlay.position });
@@ -183,7 +182,8 @@ async function main() {
   const output = path.resolve(positionals[1]);
   const plan = (await import(pathToFileURL(planPath))).default;
   if (!plan || typeof plan.title !== 'string' || !plan.title.trim() || /[\r\n]/.test(plan.title) ||
-      typeof plan.url !== 'string' || typeof plan.record !== 'function') {
+      typeof plan.url !== 'string' || typeof plan.record !== 'function' ||
+      (plan.waitForLogin !== undefined && typeof plan.waitForLogin !== 'function')) {
     throw new Error('The plan must export a URL, a one-line title, and an async record function');
   }
   const ffmpeg = values.ffmpeg ? path.resolve(values.ffmpeg) : 'ffmpeg';
@@ -202,7 +202,9 @@ async function main() {
   const { chromium } = requireFromPlan(values.playwright ? path.resolve(values.playwright) : 'playwright');
   const workDir = await mkdtemp(path.join(tmpdir(), 'web-demo-record-'));
   try {
-    const browser = await chromium.launch({ executablePath: values['browser-executable'], headless: true });
+    const browser = await chromium.launch({
+      executablePath: values['browser-executable'], headless: !plan.waitForLogin,
+    });
     let timeline;
     try {
       timeline = await capture(browser, plan, workDir);

@@ -110,7 +110,7 @@ export async function createCaptureOverlay(page, { start, clickRing = true } = {
       await page.evaluate(({ id, text, bottom }) => {
         const caption = document.getElementById(id).shadowRoot.querySelector('.demo-caption');
         caption.textContent = text;
-        caption.hidden = !text;
+        caption.hidden = !text.trim();
         if (bottom === undefined) caption.style.removeProperty('--demo-caption-bottom');
         else caption.style.setProperty('--demo-caption-bottom', bottom);
       }, { id: layerId, text, bottom });
