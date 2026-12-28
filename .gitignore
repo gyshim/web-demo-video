@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+.agents/
+.codex/
+skills-lock.json
+*.mp4
+*.webm
+*.captions.json
+plan.mjs
+review.html
+cuts.json
+playwright-report/
+test-results/

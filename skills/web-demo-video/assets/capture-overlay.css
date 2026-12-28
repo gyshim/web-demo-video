@@ -1,0 +1,79 @@
+:host {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+:host::backdrop {
+  background: transparent;
+  pointer-events: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.demo-caption {
+  position: absolute;
+  left: 50%;
+  bottom: var(--demo-caption-bottom, 4.074074vh);
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: calc(100% - 8.333333vw);
+  margin: 0;
+  padding: 0.625vw 1.197917vw;
+  border-radius: 0.416667vw;
+  background: rgb(0 0 0 / 0.73);
+  color: #fff;
+  font: 700 1.875vw/1.22 "Demo Caption Pretendard", sans-serif;
+  letter-spacing: -0.02em;
+  text-align: center;
+  white-space: pre-line;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.demo-arrow {
+  position: absolute;
+  width: 1.25vw;
+  height: 1.510417vw;
+  filter: drop-shadow(0 1px 2px rgb(16 35 66 / 0.66));
+}
+
+.demo-arrow::before,
+.demo-arrow::after {
+  content: "";
+  position: absolute;
+  clip-path: polygon(0 0, 4% 82%, 26% 61%, 44% 99%, 62% 90%, 45% 54%, 78% 54%);
+}
+
+.demo-arrow::before {
+  inset: 0;
+  background: #163f66;
+}
+
+.demo-arrow::after {
+  inset: 8% 12% 10% 8%;
+  background: #fff;
+}
+
+.demo-click-ring {
+  position: absolute;
+  box-sizing: border-box;
+  width: 1.302083vw;
+  height: 1.302083vw;
+  border: max(1px, 0.15625vw) solid #1680d2;
+  border-radius: 50%;
+  opacity: 0;
+}

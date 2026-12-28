@@ -1,0 +1,1192 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>영상 편집 체크리스트</title>
+<style>
+  @font-face {
+    font-family: Pretendard;
+    src: url("data:font/woff2;base64,@@PRETENDARD_DATA@@") format("woff2");
+    font-style: normal;
+    font-weight: 45 920;
+    font-display: swap;
+  }
+
+  :root {
+    color-scheme: light;
+    --bg: #f7f8fa;
+    --surface: #ffffff;
+    --text: #22262e;
+    --muted: #535f71;
+    --rule: #dfe4ed;
+    --tint: #edf3fd;
+    --accent: #345f97;
+    --accent-dark: #243c60;
+    --danger: #a6384e;
+    --danger-bg: #fff1f4;
+    --radius: 4px;
+    --sans: Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.55 var(--sans);
+    word-break: keep-all;
+  }
+  .wrap { width: min(1560px, 100%); padding: clamp(14px, 2vw, 28px); margin: 0 auto; }
+  #pretendard-license { margin-top: 18px; font-size: 13px; color: var(--muted); }
+  #pretendard-license summary { cursor: pointer; width: fit-content; padding: 6px 0; }
+  #pretendard-license pre { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px 22px;
+    padding: 16px clamp(13px, 1.7vw, 24px);
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+  }
+  header > div:first-child { min-width: 0; }
+  h1 {
+    margin: 0;
+    font-size: clamp(23px, 2.25vw, 32px);
+    font-weight: 800;
+    letter-spacing: -.048em;
+    line-height: 1.24;
+  }
+  header p { max-width: 63ch; margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  button { font: inherit; cursor: pointer; }
+  .action {
+    min-height: 36px;
+    padding: 7px 12px;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    color: var(--text);
+    background: var(--surface);
+    font-size: 13px;
+    font-weight: 750;
+    white-space: nowrap;
+  }
+  .action:not(:disabled):hover { background: var(--tint); border-color: #aabbd6; }
+  .primary { color: #fff; background: var(--accent); border-color: var(--accent); }
+  .primary:not(:disabled):hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+  .action:disabled {
+    color: #646e7d;
+    background: #edf0f4;
+    border-color: #dfe4eb;
+    cursor: default;
+  }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .review-toolbar {
+    margin: 9px 0 13px;
+    border-bottom: 1px solid var(--rule);
+  }
+  nav { display: flex; gap: 14px; overflow-x: auto; }
+  .tab {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 7px;
+    flex: none;
+    min-height: 39px;
+    padding: 7px 9px 8px;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 650;
+    white-space: nowrap;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+  }
+  .tab:hover { color: var(--text); background: #f0f3f7; }
+  .tab:focus-visible { outline-offset: -3px; }
+  .tab[aria-pressed=true] { color: var(--accent-dark); border-bottom-color: var(--accent); font-weight: 750; }
+  .count { color: var(--muted); font-size: 11px; font-weight: 500; }
+
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(345px, 35vw, 500px);
+    gap: 14px;
+    align-items: start;
+  }
+  .layout[data-chapters=closed] { grid-template-columns: minmax(0, 1fr) 40px; }
+  .panel {
+    min-width: 0;
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid #dce2ec;
+    border-radius: var(--radius);
+  }
+  .player { position: sticky; top: 14px; border-radius: 2px; }
+  video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #111318;
+  }
+  .layout[data-chapters=closed] video { max-height: max(290px, calc(100svh - 197px)); object-fit: contain; }
+  .player-notes { padding: 11px 16px; background: var(--surface); }
+  .player-notes p { margin: 0; overflow-wrap: anywhere; color: var(--muted); }
+  .player-notes #range { color: var(--text); font-size: 14px; font-weight: 750; }
+  #filename { margin-top: 3px; font-size: 12px; }
+  #status { margin-top: 7px; color: var(--accent-dark); font-size: 13px; }
+  #status:empty { display: none; }
+  .manual { margin-top: 12px; }
+  .manual label { display: block; margin-bottom: 5px; color: var(--muted); font-size: 13px; }
+  textarea {
+    width: 100%;
+    padding: 10px;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid #c8d1e0;
+    border-radius: var(--radius);
+    font: 13px/1.55 var(--sans);
+  }
+
+  .timeline-review { padding: 14px 18px 16px; border-top: 1px solid var(--rule); }
+  .timeline-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .timeline-head .action { min-width: 66px; }
+  .timeline-empty {
+    margin: 9px 0 0;
+    padding: 11px 13px;
+    border: 1px dashed #d4ddeb;
+    border-radius: var(--radius);
+    color: var(--muted);
+    font-size: 13px;
+    background: #f8f9fb;
+  }
+  .timeline-notes { display: grid; gap: 9px; margin-top: 9px; }
+  .timeline-notes:empty { display: none; }
+  .request-row {
+    display: grid;
+    gap: 7px;
+    min-width: 0;
+    padding: 9px 10px;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+  }
+  .request-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 5px 8px; }
+  .request-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; min-height: 32px; }
+  .request-meta .request-time {
+    min-height: 30px;
+    padding: 5px 7px;
+    color: var(--accent-dark);
+    border: 1px solid #d7e2f4;
+    border-radius: var(--radius);
+    background: var(--tint);
+    font-size: 12px;
+  }
+  .request-type { color: var(--muted); font-size: 11px; font-weight: 650; }
+  .request-options { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+  .request-option {
+    min-height: 29px;
+    padding: 4px 7px;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    font: 12px/1.35 var(--sans);
+    white-space: nowrap;
+  }
+  .request-option:hover { color: var(--accent-dark); border-color: #adc0dc; }
+  .request-option[aria-pressed=true] { color: var(--accent-dark); border-color: #b8c9e4; background: var(--tint); font-weight: 750; }
+  .request-option[data-action=remove][aria-pressed=true] { color: var(--danger); border-color: #e8c2ca; background: var(--danger-bg); }
+  .note-input {
+    min-height: 43px;
+    padding: 7px 9px;
+    font: 13px/1.5 var(--sans);
+    resize: vertical;
+  }
+  .note-remove {
+    min-height: 34px;
+    padding: 5px;
+    color: var(--muted);
+    border: 0;
+    border-radius: var(--radius);
+    background: transparent;
+    font-size: 12px;
+  }
+  .note-remove:hover { color: var(--danger); background: var(--danger-bg); }
+
+  .caption-panel { padding: 0 12px 12px; }
+  .sidebar-views { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+  .sidebar-views button {
+    padding: 3px 1px;
+    color: var(--muted);
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    font-size: 13px;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  .sidebar-views button[aria-pressed=true] { color: var(--accent-dark); border-bottom-color: var(--accent); }
+  .sidebar-views button:hover { color: var(--accent-dark); }
+  .caption-list { margin: 8px 0 0; padding: 0; list-style: none; }
+  .caption-cue {
+    display: grid;
+    grid-template-columns: 20px 71px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 8px 9px;
+    padding: 8px 4px;
+    border-top: 1px solid var(--rule);
+  }
+  .caption-cue .time { padding: 5px 2px; color: var(--accent-dark); font-size: 11px; white-space: nowrap; }
+  .caption-cue .time span { display: block; }
+  .caption-cue .time span + span { color: var(--muted); margin-top: 2px; }
+  .caption-text, .subtitle-original { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+  .caption-text { padding-top: 3px; }
+  .caption-cue .action, .chapter-edit .action { min-height: 29px; padding: 4px 7px; }
+  .caption-cue .caption-delete { margin-top: 7px; }
+  .caption-import-status { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+  .caption-import-status:empty { display: none; }
+  .subtitle-original { margin: 0; padding: 6px 8px; border-left: 2px solid var(--rule); background: #f8f9fb; }
+  .subtitle-original span { display: block; color: var(--muted); font-size: 11px; font-weight: 650; }
+  @media (max-width: 365px) {
+    .caption-cue { grid-template-columns: 20px minmax(0, 1fr) auto; }
+    .caption-text { grid-column: 2 / -1; grid-row: 2; padding: 0; }
+    .caption-cue .action { grid-column: 3; grid-row: 1; }
+  }
+  .chapter-panel { position: sticky; top: 14px; }
+  .chapter-heading { min-width: 0; }
+  .list-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+  }
+  .chapter-toggle {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 1px solid var(--rule);
+    border-radius: var(--radius);
+    color: var(--text);
+    background: var(--surface);
+  }
+  .chapter-toggle:hover { color: var(--accent-dark); background: var(--tint); border-color: #bfcee6; }
+  .sidebar-icon {
+    position: relative;
+    width: 17px;
+    height: 15px;
+    border: 1.5px solid currentColor;
+    border-radius: 2px;
+  }
+  .sidebar-icon::after {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 5px;
+    border-left: 1px solid currentColor;
+    content: "";
+  }
+  .chapter-toggle[aria-expanded=true] .sidebar-icon::after { background: currentColor; }
+  .chapter-content { max-height: max(280px, calc(100svh - 220px)); overflow: auto; }
+  .layout[data-chapters=closed] .chapter-heading { display: none; }
+  .layout[data-chapters=closed] .chapter-panel { overflow: visible; border: 0; background: transparent; }
+  .layout[data-chapters=closed] .list-header { padding: 0; }
+  [hidden] { display: none !important; }
+  h2 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.025em; line-height: 1.35; }
+  .summary { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    color: #43516a;
+    background: #eff3f8;
+    box-shadow: inset 0 1px var(--rule), inset 0 -1px var(--rule);
+  }
+  th, td { padding: 10px 9px; vertical-align: middle; }
+  th { text-align: left; white-space: nowrap; font-size: 12px; font-weight: 750; }
+  td { border-top: 1px solid #e9edf4; }
+  th:first-child, td:first-child { width: 49px; text-align: center; }
+  th:last-child, td:last-child { padding-right: 14px; }
+  tbody tr:hover { background: #f7f9fd; }
+  .marker, .caption-delete {
+    width: 17px;
+    height: 17px;
+    margin: 0;
+    vertical-align: middle;
+    accent-color: var(--danger);
+    cursor: pointer;
+  }
+  .jump {
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: var(--text);
+    padding: 2px 0;
+    white-space: normal;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+    font-weight: 750;
+    text-align: left;
+    line-height: 1.35;
+  }
+  .jump:hover { color: var(--accent-dark); text-decoration: underline; text-underline-offset: 3px; }
+  .code {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--muted);
+    font: 11px/1.3 var(--sans);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .015em;
+  }
+  .time {
+    color: #44526a;
+    font: 12px/1.35 var(--sans);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  tbody tr.is-selected, .caption-cue.is-selected { background: var(--danger-bg); }
+  tbody tr.is-current, .caption-cue.is-current { background: var(--tint); }
+  tr.is-current td:nth-child(2) .jump { color: var(--accent-dark); }
+  tr.is-selected .code { color: var(--danger); }
+  tr.is-selected td:first-child, .caption-cue.is-selected { box-shadow: inset 3px 0 var(--danger); }
+  tr.is-current td:first-child, .caption-cue.is-current { box-shadow: inset 3px 0 var(--accent); }
+  tr.is-current.is-selected td:first-child, .caption-cue.is-current.is-selected {
+    box-shadow: inset 3px 0 var(--danger), inset 6px 0 var(--accent);
+  }
+  .chapter-edit { width: 54px; }
+
+  @media (max-width: 850px) {
+    .layout, .layout[data-chapters=closed] {
+      position: relative;
+      grid-template-columns: minmax(0, 1fr);
+      padding-top: 47px;
+    }
+    .player { position: static; }
+    .layout[data-chapters=closed] video { max-height: none; }
+    .chapter-panel {
+      position: absolute;
+      inset: 0 0 auto auto;
+      width: min(100%, 425px);
+      z-index: 3;
+      box-shadow: 0 10px 28px #1723392b;
+    }
+    .chapter-content { max-height: max(210px, calc(100svh - 285px)); }
+    .layout[data-chapters=closed] .chapter-panel { width: auto; box-shadow: none; }
+  }
+  @media (max-width: 500px) {
+    .wrap { padding: 12px; }
+    header { gap: 13px; padding: 17px; }
+    header p { font-size: 13px; }
+    .review-toolbar { margin-block: 9px; }
+    nav { gap: 6px; }
+    .tab { padding: 7px 6px; font-size: 13px; }
+    .tab .count { display: none; }
+    .layout { gap: 12px; }
+    .player-notes, .timeline-review { padding-inline: 12px; }
+    .list-header { padding: 12px; }
+    th, td { padding: 8px 5px; }
+    th:first-child, td:first-child { width: 40px; }
+    th:last-child, td:last-child { padding-right: 7px; }
+    .time { font-size: 10px; }
+    .jump { font-size: 13px; }
+    .code { font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <div>
+      <h1 id="title">영상 편집 체크리스트</h1>
+      <p>구간 이름을 눌러 재생하고, 수정할 장면에 메모를 남기세요.</p>
+    </div>
+    <div class="actions">
+      <button type="button" class="action" id="copy" disabled>편집 요청 복사</button>
+      <button type="button" class="action" id="reset" disabled>초기화</button>
+    </div>
+  </header>
+  <div class="review-toolbar">
+    <nav id="videos" aria-label="영상 선택"></nav>
+  </div>
+  <div class="layout" id="review-layout">
+    <section class="panel player" aria-label="영상 재생">
+      <video id="player" controls preload="metadata" playsinline></video>
+      <div class="player-notes">
+        <p id="range">구간을 선택하면 끝 타임코드에서 멈춥니다.</p>
+        <p id="filename"></p>
+        <p id="status" role="status"></p>
+        <div class="manual" id="manual" hidden>
+          <label for="copy-text">아래 편집 요청을 복사하세요.</label>
+          <textarea id="copy-text" readonly rows="6"></textarea>
+        </div>
+      </div>
+      <section class="timeline-review" aria-labelledby="edit-title">
+        <div class="timeline-head">
+          <h2 id="edit-title">수정 메모</h2>
+          <div class="actions">
+            <button type="button" class="action" id="new-subtitle" aria-controls="timeline-notes" disabled>자막 추가</button>
+            <button type="button" class="action primary" id="new-edit" aria-label="현재 재생 위치에 수정 메모 추가" disabled>수정</button>
+          </div>
+        </div>
+        <p id="empty-edits" class="timeline-empty">현재 장면에 메모를 남기거나 자막 보기에서 수정할 자막을 고르세요.</p>
+        <div id="timeline-notes" class="timeline-notes"></div>
+      </section>
+    </section>
+    <section class="panel chapter-panel" aria-label="기능별 구간">
+      <div class="list-header">
+        <div class="chapter-heading">
+          <div class="sidebar-views" role="group" aria-label="사이드 패널 보기">
+            <button type="button" id="view-chapters" aria-controls="chapter-table" aria-pressed="true">기능별 구간</button>
+            <button type="button" id="view-captions" aria-controls="caption-panel" aria-pressed="false">자막 보기</button>
+          </div>
+          <span class="summary" id="summary" aria-live="polite"></span>
+        </div>
+        <button class="chapter-toggle" id="chapter-toggle" type="button" aria-controls="chapter-content" aria-expanded="true" aria-label="기능별 구간 접기">
+          <span class="sidebar-icon" aria-hidden="true"></span>
+        </button>
+      </div>
+      <div class="chapter-content" id="chapter-content">
+        <div id="chapter-table">
+          <table aria-label="기능별 시작·끝 타임코드">
+            <thead><tr>
+              <th scope="col">삭제</th><th scope="col">기능</th>
+              <th scope="col">시작</th><th scope="col">끝</th><th scope="col" aria-label="수정"></th>
+            </tr></thead>
+            <tbody id="chapters"></tbody>
+          </table>
+        </div>
+        <section class="caption-panel" id="caption-panel" aria-label="읽기 전용 자막 원문" hidden>
+          <h2>자막 원문</h2>
+          <p id="caption-import-status" class="caption-import-status" role="status"></p>
+          <p id="empty-caption-source" class="timeline-empty">작업용 자막 JSON을 이곳에 끌어다 놓으세요.</p>
+          <ol id="caption-cues" class="caption-list" aria-label="시간순 자막 원문" hidden></ol>
+        </section>
+      </div>
+    </section>
+  </div>
+  <details id="pretendard-license">
+    <summary>Pretendard 폰트 저작권 및 라이선스</summary>
+    <pre>@@PRETENDARD_LICENSE@@</pre>
+  </details>
+</main>
+<script type="application/json" id="chapter-data">@@CHAPTER_DATA@@</script>
+<script>
+(() => {
+  const {title, videos} = JSON.parse(document.getElementById('chapter-data').textContent);
+  const $ = id => document.getElementById(id);
+  const player = $('player');
+  const key = 'web-demo-cut-list/v1/' + videos.map(v=>v.sha256).join('/');
+  const ids = new Set(videos.flatMap(v=>v.chapters.map(ch=>ch.id)));
+  const selected = new Set();
+  const editKey = key.replace('/v1/', '/timeline-notes-v1/');
+  const notes = new Map();
+  const subtitleKey = key.replace('/v1/', '/subtitle-requests-v1/');
+  const subtitleEdits = new Map();
+  const subtitleActions = new Map([
+    ['replace', '문구 변경'],
+    ['add', '자막 추가'],
+    ['remove', '자막 삭제'],
+  ]);
+  let nextId = 1;
+  let nextSubtitleId = 1;
+  try {
+    const stored = JSON.parse(localStorage.getItem(editKey) ?? '[]');
+    if (Array.isArray(stored)) for (const note of stored) {
+      const video = videos.find(v => v.filename === note?.filename);
+      if (video && Number.isSafeInteger(note.id) && note.id>0 &&
+          Number.isInteger(note.atMs) && note.atMs>=0 && note.atMs<=video.durationMs &&
+          typeof note.text==='string') {
+        notes.set(note.id,note);
+        nextId = Math.max(nextId,note.id+1);
+      }
+    }
+  } catch {}
+  try {
+    const stored = JSON.parse(localStorage.getItem(subtitleKey) ?? '[]');
+    if (Array.isArray(stored)) for (const entry of stored) {
+      const video = videos.find(v => v.filename === entry?.filename);
+      if (video && Number.isSafeInteger(entry.id) && entry.id>0 &&
+          Number.isInteger(entry.atMs) && entry.atMs>=0 && entry.atMs<=video.durationMs &&
+          subtitleActions.has(entry.action) && typeof entry.text==='string' &&
+          (entry.originalText===undefined || (typeof entry.originalText==='string' && entry.originalText.trim() &&
+            Number.isInteger(entry.endMs) && entry.endMs>entry.atMs && entry.endMs<=video.durationMs))) {
+        subtitleEdits.set(entry.id,entry);
+        nextSubtitleId = Math.max(nextSubtitleId,entry.id+1);
+      }
+    }
+  } catch {}
+  try {
+    const stored = JSON.parse(localStorage.getItem(key) ?? '[]');
+    if (Array.isArray(stored)) for(const id of stored) if(ids.has(id)) selected.add(id);
+  } catch {}
+  let activeVideo = -1;
+  let until = null;
+  let playbackToken = 0;
+  let playbackFrame = 0;
+  let currentChapterRow, currentCaptionRow;
+  document.title = title;
+  $('title').textContent = title;
+
+  const layout = $('review-layout');
+  const chapterToggle = $('chapter-toggle');
+  const chapterContent = $('chapter-content');
+  const chapterViewKey = key.replace('/v1/', '/chapter-pane-v1/');
+  const narrowScreen = window.matchMedia('(max-width: 850px)');
+  let preference;
+  try { preference = localStorage.getItem(chapterViewKey); } catch {}
+
+  function showChapters(open) {
+    layout.dataset.chapters = open ? 'open' : 'closed';
+    chapterContent.hidden = !open;
+    chapterToggle.setAttribute('aria-expanded', String(open));
+    chapterToggle.setAttribute('aria-label', open ? '기능별 구간 접기' : '기능별 구간 펼치기');
+  }
+
+  function changeChapterView(open) {
+    showChapters(open);
+    preference = open ? 'open' : 'closed';
+    try { localStorage.setItem(chapterViewKey, preference); } catch {}
+  }
+
+  showChapters(preference ? preference === 'open' : !narrowScreen.matches);
+  narrowScreen.addEventListener('change', event => {
+    if (!preference) showChapters(!event.matches);
+  });
+  chapterToggle.addEventListener('click', () => changeChapterView(chapterContent.hidden));
+  chapterToggle.closest('section').addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !chapterContent.hidden) {
+      changeChapterView(false);
+      chapterToggle.focus();
+    }
+  });
+
+  function selectSidebarView(captions) {
+    $('chapter-table').hidden = captions;
+    $('summary').hidden = captions;
+    $('caption-panel').hidden = !captions;
+    $('view-chapters').setAttribute('aria-pressed',String(!captions));
+    $('view-captions').setAttribute('aria-pressed',String(captions));
+    chapterContent.scrollTop=0;
+  }
+
+  $('view-chapters').addEventListener('click',()=>selectSidebarView(false));
+  $('view-captions').addEventListener('click',()=>selectSidebarView(true));
+
+  function time(ms) {
+    const h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60;
+    const s = Math.floor(ms / 1000) % 60, f = ms % 1000;
+    const pad = n => String(n).padStart(2,'0');
+    return (h ? pad(h)+':' : '') + pad(m)+':'+pad(s)+'.'+String(f).padStart(3,'0');
+  }
+
+  function updateCounts() {
+    [...$('videos').children].forEach((tab,i) => {
+      const video = videos[i];
+      const cuts = video.chapters.filter(ch => selected.has(ch.id)).length;
+      const edits = entriesFor(notes,video).filter(note => note.text.trim()).length;
+      const captions = entriesFor(subtitleEdits,video).filter(readyToExport).length;
+      const counts = [cuts && '삭제 '+cuts, edits && '메모 '+edits, captions && '자막 '+captions].filter(Boolean);
+      const countLabel = tab.querySelector('.count');
+      countLabel.textContent = counts.join(' · ');
+      countLabel.hidden = !counts.length;
+      tab.setAttribute('aria-pressed', String(i===activeVideo));
+    });
+    const video = videos[activeVideo];
+    const count = video.chapters.filter(ch=>selected.has(ch.id)).length;
+    $('summary').textContent = '이 영상 '+ count + '/' + video.chapters.length + '개 · 전체 '+selected.size+'개 선택';
+    $('copy').disabled = requestCount() === 0;
+    $('reset').disabled = selected.size + notes.size + subtitleEdits.size === 0;
+  }
+
+  function entriesFor(entries,video) {
+    return [...entries.values()].filter(entry => entry.filename === video.filename)
+      .sort((first, second) => first.atMs-second.atMs || first.id-second.id);
+  }
+
+  function noteCount() {
+    return [...notes.values()].filter(note => note.text.trim()).length;
+  }
+
+  function readyToExport(entry) {
+    if (entry.action==='remove') return true;
+    const text = entry.text.trim();
+    return Boolean(text) && (entry.action!=='replace' || text!==entry.originalText?.trim());
+  }
+
+  function subtitleCount() {
+    return [...subtitleEdits.values()].filter(readyToExport).length;
+  }
+
+  function requestCount() {
+    return selected.size + noteCount() + subtitleCount();
+  }
+
+  function saveReview(storageKey, entries) {
+    try { localStorage.setItem(storageKey,JSON.stringify([...entries.values()])); }
+    catch { $('status').textContent='이 브라우저에서는 편집 요청을 보관할 수 없습니다. 편집 요청을 복사하거나 파일로 저장하세요.'; }
+    $('manual').hidden = true;
+    updateCounts();
+    if (storageKey===subtitleKey) syncCaptionRemovals();
+  }
+
+  function playhead() {
+    return Math.min(videos[activeVideo].durationMs,Math.max(0,Math.round(player.currentTime*1000)));
+  }
+
+  function jumpToPoint(atMs,label,frameMs=atMs) {
+    if (player.readyState < 1) return;
+    playbackToken++;
+    until = null;
+    player.pause();
+    player.currentTime = Math.min(frameMs/1000,player.duration);
+    syncPlaybackRows();
+    player.scrollIntoView({block:'nearest'});
+    $('range').textContent = label+' · '+time(atMs);
+    $('status').textContent = '';
+  }
+
+  function addNote(atMs, chapter) {
+    const video = videos[activeVideo];
+    const id = nextId++;
+    notes.set(id,{id,filename:video.filename,atMs,text:'',chapterId:chapter?.id});
+    saveReview(editKey,notes);
+    renderRequests({id,kind:'note'});
+  }
+
+  $('new-edit').addEventListener('click',()=>{
+    if (player.readyState < 1) return;
+    const atMs = playhead();
+    player.pause();
+    $('range').textContent = '수정 위치 · '+time(atMs);
+    addNote(atMs);
+  });
+
+  function editChapter(chapter) {
+    const video = videos[activeVideo];
+    if (narrowScreen.matches) showChapters(false);
+    jumpToPoint(chapter.startMs,'구간 수정 위치');
+    const note = entriesFor(notes,video).find(entry=>entry.chapterId===chapter.id);
+    if (note) renderRequests({id:note.id,kind:'note'});
+    else addNote(chapter.startMs,chapter);
+  }
+
+  function noteChapter(note, video) {
+    return note.chapterId ? video.chapters.find(chapter=>chapter.id===note.chapterId) : undefined;
+  }
+
+  function cueRange(cue) {
+    return time(cue.startMs)+' – '+time(cue.endMs);
+  }
+
+  function frameInCaption(startMs,endMs) {
+    return endMs===undefined ? startMs : startMs+Math.min(10,Math.floor((endMs-startMs)/2));
+  }
+
+  function linkedCaptionRequest(cue, requests) {
+    return requests.find(item=>item.atMs===cue.startMs && item.endMs===cue.endMs && item.originalText===cue.text);
+  }
+
+  function addCaptionRequest(cue, action) {
+    const id = nextSubtitleId++;
+    const entry = {id,filename:videos[activeVideo].filename,atMs:cue.startMs,endMs:cue.endMs,
+      originalText:cue.text,action,text:''};
+    subtitleEdits.set(id,entry);
+    return entry;
+  }
+
+  function syncCaptionRemovals() {
+    const video = videos[activeVideo];
+    const cues = video.captions ?? [];
+    const requests = entriesFor(subtitleEdits,video);
+    for (const [index,row] of Array.from($('caption-cues').children).entries()) {
+      const checked = linkedCaptionRequest(cues[index],requests)?.action==='remove';
+      row.querySelector('.caption-delete').checked = checked;
+      row.classList.toggle('is-selected',checked);
+    }
+  }
+
+  function changeCaptionRemoval(cue, removing) {
+    const entry = linkedCaptionRequest(cue,entriesFor(subtitleEdits,videos[activeVideo]));
+    if (removing) {
+      if (entry) entry.action = 'remove';
+      else addCaptionRequest(cue,'remove');
+    } else if (entry?.action==='remove') {
+      if (entry.text.trim()) entry.action = 'replace';
+      else subtitleEdits.delete(entry.id);
+    }
+    saveReview(subtitleKey,subtitleEdits);
+    renderRequests();
+  }
+
+  function renderCaptionCues() {
+    const cues = videos[activeVideo].captions ?? [];
+    const list = $('caption-cues');
+    const fragment = document.createDocumentFragment();
+    for (const cue of cues) {
+      const row = document.createElement('li');
+      row.className = 'caption-cue';
+      const check = document.createElement('input');
+      Object.assign(check,{type:'checkbox',className:'caption-delete',title:'자막 삭제 요청'});
+      check.setAttribute('aria-label',time(cue.startMs)+' 자막 삭제 요청');
+      check.addEventListener('change',()=>changeCaptionRemoval(cue,check.checked));
+      const point = document.createElement('button');
+      Object.assign(point,{type:'button',className:'jump time'});
+      for (const pointMs of [cue.startMs,cue.endMs]) {
+        const line = document.createElement('span');
+        line.textContent = time(pointMs);
+        point.append(line);
+      }
+      point.setAttribute('aria-label',cueRange(cue)+' 자막 장면으로 이동');
+      point.addEventListener('click',()=>{
+        if (narrowScreen.matches) showChapters(false);
+        jumpToPoint(cue.startMs,'자막 원문 위치',frameInCaption(cue.startMs,cue.endMs));
+      });
+      const text = document.createElement('p');
+      Object.assign(text,{className:'caption-text',textContent:cue.text});
+      const edit = document.createElement('button');
+      Object.assign(edit,{type:'button',className:'action',textContent:'수정'});
+      edit.setAttribute('aria-label',time(cue.startMs)+' 자막 수정 요청');
+      edit.addEventListener('click',()=>editCaptionCue(cue));
+      row.append(check,point,text,edit);
+      fragment.append(row);
+    }
+    list.replaceChildren(fragment);
+    list.hidden = cues.length===0;
+    $('empty-caption-source').hidden = cues.length>0;
+    syncCaptionRemovals();
+    syncPlaybackRows();
+  }
+
+  function editCaptionCue(cue) {
+    const video = videos[activeVideo];
+    let entry = linkedCaptionRequest(cue,entriesFor(subtitleEdits,video));
+    if (!entry) {
+      entry = addCaptionRequest(cue,'replace');
+      saveReview(subtitleKey,subtitleEdits);
+    }
+    if (narrowScreen.matches) showChapters(false);
+    jumpToPoint(cue.startMs,'자막 요청 위치',frameInCaption(cue.startMs,cue.endMs));
+    renderRequests({id:entry.id,kind:'subtitle'});
+  }
+
+  function createRequestRow(entry,kind) {
+    const isSubtitle = kind==='subtitle';
+    const entries = isSubtitle ? subtitleEdits : notes;
+    const storageKey = isSubtitle ? subtitleKey : editKey;
+    const label = isSubtitle ? '자막 요청' : '수정 메모';
+    const chapter = isSubtitle ? undefined : noteChapter(entry,videos[activeVideo]);
+    const endMs = entry.endMs ?? chapter?.endMs;
+    const range = endMs===undefined ? time(entry.atMs) : cueRange({startMs:entry.atMs,endMs});
+
+    const row = document.createElement('div');
+    row.className = 'request-row '+(isSubtitle ? 'subtitle-row' : 'note-row');
+    const header = document.createElement('div');
+    header.className = 'request-header';
+    const meta = document.createElement('div');
+    meta.className = 'request-meta';
+
+    const point = document.createElement('button');
+    Object.assign(point,{type:'button',className:'jump time request-time',textContent:range});
+    point.setAttribute('aria-label',time(entry.atMs)+(isSubtitle ? ' 자막 시점으로 이동' : ' 위치로 이동'));
+    point.addEventListener('click',()=>jumpToPoint(
+      entry.atMs,isSubtitle ? '자막 요청 위치' : '수정 위치',frameInCaption(entry.atMs,entry.endMs),
+    ));
+
+    const type = document.createElement('span');
+    Object.assign(type,{className:'request-type',textContent:isSubtitle ? '자막' : chapter?.title ?? '메모'});
+    meta.append(point,type);
+
+    const input = document.createElement('textarea');
+    Object.assign(input,{
+      className:isSubtitle ? 'note-input subtitle-input' : 'note-input',
+      rows:2,
+      placeholder:isSubtitle ? '적용할 자막 문구' : '수정할 내용을 적어 주세요',
+      value:entry.text,
+      hidden:isSubtitle && entry.action==='remove',
+    });
+    input.setAttribute('aria-label',time(entry.atMs)+' '+(isSubtitle ? '적용할 자막 문구' : label));
+    input.addEventListener('input',()=>{
+      entry.text = input.value;
+      saveReview(storageKey,entries);
+    });
+
+    let selectedOption;
+    if (isSubtitle) {
+      const options = document.createElement('div');
+      options.className = 'request-options';
+      options.setAttribute('role','group');
+      options.setAttribute('aria-label',time(entry.atMs)+' 자막 요청 유형');
+      for (const [action,title] of subtitleActions) {
+        if (action==='add' && entry.originalText!==undefined) continue;
+        const option = document.createElement('button');
+        Object.assign(option,{type:'button',className:'request-option',textContent:title});
+        option.dataset.action = action;
+        option.setAttribute('aria-pressed',String(entry.action===action));
+        if (entry.action===action) selectedOption = option;
+        option.addEventListener('click',()=>{
+          entry.action = action;
+          for (const button of options.children) button.setAttribute('aria-pressed',String(button===option));
+          input.hidden = action==='remove';
+          saveReview(storageKey,entries);
+        });
+        options.append(option);
+      }
+      meta.append(options);
+    }
+
+    const remove = document.createElement('button');
+    Object.assign(remove,{type:'button',className:'note-remove',textContent:'지우기'});
+    remove.setAttribute('aria-label',time(entry.atMs)+' '+label+' 지우기');
+    remove.addEventListener('click',()=>{
+      entries.delete(entry.id);
+      saveReview(storageKey,entries);
+      renderRequests();
+      $(isSubtitle ? 'new-subtitle' : 'new-edit').focus();
+    });
+
+    header.append(meta,remove);
+    row.append(header);
+    if (entry.originalText!==undefined) {
+      const original = document.createElement('p');
+      const originalLabel = document.createElement('span');
+      original.className = 'subtitle-original';
+      originalLabel.textContent = '원문';
+      original.append(originalLabel,document.createTextNode(entry.originalText));
+      row.append(original);
+    }
+    row.append(input);
+    return {row,input:input.hidden ? selectedOption : input};
+  }
+
+  function renderRequests(target) {
+    const video = videos[activeVideo];
+    const items = [
+      ...entriesFor(notes,video).map(entry=>({entry,kind:'note'})),
+      ...entriesFor(subtitleEdits,video).map(entry=>({entry,kind:'subtitle'})),
+    ].sort((a,b)=>a.entry.atMs-b.entry.atMs || a.kind.localeCompare(b.kind) || a.entry.id-b.entry.id);
+    const fragment = document.createDocumentFragment();
+    let focus;
+    for (const {entry,kind} of items) {
+      const {row,input} = createRequestRow(entry,kind);
+      row.dataset.atMs = entry.atMs;
+      fragment.append(row);
+      if (target?.id===entry.id && target.kind===kind) focus=input;
+    }
+    $('timeline-notes').replaceChildren(fragment);
+    $('empty-edits').hidden = items.length>0;
+    if (focus) focus.focus();
+  }
+
+  $('new-subtitle').addEventListener('click',()=>{
+    if (player.readyState < 1) return;
+    const video = videos[activeVideo];
+    const atMs = playhead();
+    const id = nextSubtitleId++;
+    player.pause();
+    $('range').textContent = '자막 추가 위치 · '+time(atMs);
+    subtitleEdits.set(id,{id,filename:video.filename,atMs,action:'add',text:''});
+    saveReview(subtitleKey,subtitleEdits);
+    renderRequests({id,kind:'subtitle'});
+  });
+
+  async function importCaptionFile(file) {
+    if (!file) return;
+    const notice = $('caption-import-status');
+    try {
+      const data = JSON.parse((await file.text()).replace(/^\uFEFF/,''));
+      if (data.format!=='web-demo-caption-index/v1' || !Array.isArray(data.videos) || !data.videos.length) {
+        throw new Error('자막 원문 JSON 형식을 확인해 주세요.');
+      }
+      const pending = new Map();
+      for (const item of data.videos) {
+        const video = videos.find(candidate=>candidate.filename===item?.filename && candidate.sha256===item.sha256);
+        if (!video || pending.has(video)) throw new Error('현재 영상과 일치하는 자막 JSON을 선택해 주세요.');
+        if (!Array.isArray(item.cues)) throw new Error('자막 목록이 없습니다.');
+        let boundary=0;
+        for (const cue of item.cues) {
+          if (!Number.isInteger(cue?.startMs) || !Number.isInteger(cue.endMs) ||
+              cue.startMs<boundary || cue.endMs<=cue.startMs || cue.endMs>video.durationMs ||
+              typeof cue.text!=='string' || !cue.text.trim()) {
+            throw new Error('자막의 시간 범위 또는 원문이 올바르지 않습니다.');
+          }
+          boundary=cue.endMs;
+        }
+        pending.set(video,item.cues);
+      }
+      for (const [video,cues] of pending) video.captions=cues;
+      renderCaptionCues();
+      notice.textContent = '영상 '+pending.size+'편의 자막 원문을 불러왔습니다.';
+    } catch (error) {
+      notice.textContent = error instanceof SyntaxError ? 'JSON 파일을 읽을 수 없습니다.' : error.message;
+    }
+  }
+
+  $('caption-panel').addEventListener('dragover',event=>{
+    if (event.dataTransfer.types.includes('Files')) event.preventDefault();
+  });
+  $('caption-panel').addEventListener('drop',event=>{
+    if (!event.dataTransfer.files.length) return;
+    event.preventDefault();
+    importCaptionFile(event.dataTransfer.files[0]);
+  });
+
+  function renderChapters() {
+    const fragment = document.createDocumentFragment();
+    for (const ch of videos[activeVideo].chapters) {
+      const row = document.createElement('tr');
+      row.dataset.id = ch.id;
+      row.classList.toggle('is-selected',selected.has(ch.id));
+      const check = row.insertCell();
+      const box = document.createElement('input');
+      Object.assign(box,{type:'checkbox',className:'marker',checked:selected.has(ch.id)});
+      box.setAttribute('aria-label','삭제할 구간 '+ch.id+' '+ch.title);
+      box.addEventListener('change',()=>{
+        if (box.checked) selected.add(ch.id);
+        else selected.delete(ch.id);
+        row.classList.toggle('is-selected',box.checked);
+        try { localStorage.setItem(key,JSON.stringify([...selected])); } catch {}
+        $('manual').hidden = true;
+        updateCounts();
+      });
+      check.append(box);
+      const feature = row.insertCell();
+      const code = document.createElement('span');
+      code.className='code';
+      code.textContent = ch.id;
+      const jump = document.createElement('button');
+      jump.type='button';
+      jump.className='jump';
+      jump.textContent=ch.title;
+      jump.addEventListener('click',()=>preview(ch));
+      feature.append(code,jump);
+      for(const ms of [ch.startMs,ch.endMs]) {
+        const cell=row.insertCell();
+        cell.className='time';
+        cell.textContent=time(ms);
+      }
+      const action = row.insertCell();
+      action.className = 'chapter-edit';
+      const edit = document.createElement('button');
+      Object.assign(edit,{type:'button',className:'action',textContent:'수정'});
+      edit.setAttribute('aria-label',ch.id+' '+ch.title+' 수정 요청');
+      edit.addEventListener('click',()=>editChapter(ch));
+      action.append(edit);
+      fragment.append(row);
+    }
+    $('chapters').replaceChildren(fragment);
+    syncPlaybackRows();
+  }
+
+  function chooseVideo(index) {
+    if (activeVideo===index) return;
+    playbackToken++;
+    until=null;
+    activeVideo=index;
+    player.pause();
+    $('new-edit').disabled = $('new-subtitle').disabled = true;
+    player.src=videos[index].source;
+    $('filename').textContent=videos[index].filename+' · '+time(videos[index].durationMs);
+    $('range').textContent='구간을 선택하면 끝 타임코드에서 멈춥니다.';
+    $('status').textContent='';
+    renderChapters();
+    renderCaptionCues();
+    renderRequests();
+    updateCounts();
+  }
+
+  async function preview(ch) {
+    const token=++playbackToken;
+    until=ch.endMs/1000;
+    $('range').textContent=time(ch.startMs)+' – '+time(ch.endMs)+' · '+ch.title;
+    $('status').textContent='';
+    player.currentTime=ch.startMs/1000;
+    syncPlaybackRows();
+    try { await player.play(); }
+    catch {
+      if (token===playbackToken) $('status').textContent='영상 컨트롤에서 재생을 눌러 주세요.';
+    }
+  }
+
+  function markCurrent(previous,next) {
+    if (previous===next) return next;
+    if (previous) {
+      previous.classList.remove('is-current');
+      previous.removeAttribute('aria-current');
+    }
+    if (next) {
+      next.classList.add('is-current');
+      next.setAttribute('aria-current','true');
+    }
+    return next;
+  }
+
+  function syncPlaybackRows() {
+    const video = videos[activeVideo];
+    if (!video || player.readyState<1) {
+      currentChapterRow = markCurrent(currentChapterRow,undefined);
+      currentCaptionRow = markCurrent(currentCaptionRow,undefined);
+      return;
+    }
+    const atMs = player.ended ? video.durationMs-.001 : player.currentTime*1000;
+    const contains = item=>item.startMs<=atMs && atMs<item.endMs;
+    const chapter = video.chapters.findIndex(contains);
+    const caption = (video.captions ?? []).findIndex(contains);
+    currentChapterRow = markCurrent(currentChapterRow,$('chapters').rows[chapter]);
+    currentCaptionRow = markCurrent(currentCaptionRow,$('caption-cues').children[caption]);
+  }
+
+  function watch() {
+    if (until!==null && !player.seeking && player.currentTime>=until) {
+      const end = until;
+      until=null;
+      player.pause();
+      player.currentTime=Math.min(end,player.duration||end);
+    }
+    syncPlaybackRows();
+    if (!player.paused) playbackFrame=requestAnimationFrame(watch);
+  }
+  player.addEventListener('play',()=>{
+    cancelAnimationFrame(playbackFrame);
+    playbackFrame=requestAnimationFrame(watch);
+  });
+  player.addEventListener('pause',()=>cancelAnimationFrame(playbackFrame));
+  for (const event of ['pause','timeupdate','seeking','seeked','ended','emptied']) {
+    player.addEventListener(event,syncPlaybackRows);
+  }
+  player.addEventListener('loadedmetadata',()=>{
+    $('new-edit').disabled=$('new-subtitle').disabled=false;
+    syncPlaybackRows();
+  });
+  player.addEventListener('error',()=>{
+    $('new-edit').disabled = $('new-subtitle').disabled = true;
+    $('status').textContent='영상 파일을 열 수 없습니다. 체크리스트를 원래 영상과 함께 열어 주세요.';
+  });
+
+  function exportList() {
+    const subtitles = videos.map(video=>({
+      filename:video.filename, sha256:video.sha256,
+      requests:entriesFor(subtitleEdits,video).filter(readyToExport).map(entry=>({
+        atMs:entry.atMs, action:entry.action,
+        ...(entry.originalText===undefined ? {} : {endMs:entry.endMs,originalText:entry.originalText}),
+        ...(entry.action==='remove' ? {} : {text:entry.text.trim()}),
+      })),
+    })).filter(video=>video.requests.length);
+    return {
+      format:'web-demo-chapter-removals/v1',
+      videos:videos.map(video=>({
+        filename:video.filename, sha256:video.sha256,
+        remove:video.chapters.filter(ch=>selected.has(ch.id)).map(ch=>({
+          id:ch.id,index:ch.index,title:ch.title,startMs:ch.startMs,endMs:ch.endMs,
+        })),
+      })).filter(video=>video.remove.length),
+      edits: videos.map(video=>({
+        filename:video.filename, sha256:video.sha256,
+        notes:entriesFor(notes,video).filter(note=>note.text.trim()).map(note=>{
+          const chapter = noteChapter(note,video);
+          return {atMs:note.atMs,note:note.text.trim(),...(chapter ? {chapter} : {})};
+        }),
+      })).filter(video=>video.notes.length),
+      ...(subtitles.length ? {subtitles} : {}),
+    };
+  }
+
+  function copyText() {
+    const list=exportList();
+    const sections = [];
+    if (list.videos.length) {
+      const lines = ['삭제할 구간 ('+selected.size+'개)'];
+      for (const video of list.videos) {
+        lines.push('',video.filename);
+        for (const ch of video.remove) {
+          lines.push('- [x] '+ch.id+' '+time(ch.startMs)+' – '+time(ch.endMs)+'  '+ch.title);
+        }
+      }
+      sections.push(lines.join('\n'));
+    }
+    const editCount = noteCount() + subtitleCount();
+    if (editCount) {
+      const lines = ['수정할 시점 ('+editCount+'개)'];
+      for (const video of videos) {
+        const ordinary = list.edits.find(item=>item.filename===video.filename)?.notes ?? [];
+        const captions = list.subtitles?.find(item=>item.filename===video.filename)?.requests ?? [];
+        if (!ordinary.length && !captions.length) continue;
+        lines.push('',video.filename);
+        const entries = [...ordinary,...captions].sort((a,b)=>a.atMs-b.atMs);
+        for (const entry of entries) {
+          if (!entry.action) {
+            const heading = entry.chapter ?
+              '- '+cueRange(entry.chapter)+' · '+entry.chapter.id+' '+entry.chapter.title :
+              '- '+time(entry.atMs);
+            lines.push(heading, ...entry.note.split(/\r?\n/).map(line=>'  '+line));
+            continue;
+          }
+          const range = entry.endMs===undefined ? time(entry.atMs) : cueRange({startMs:entry.atMs,endMs:entry.endMs});
+          const action = entry.action==='replace' ? '자막 문구 변경' : subtitleActions.get(entry.action);
+          lines.push('- '+range+' · '+action);
+          if (entry.originalText!==undefined) {
+            lines.push('  원문');
+            lines.push(...entry.originalText.split(/\r?\n/).map(line=>'    '+line));
+            if (entry.text) lines.push('  변경 문구');
+          }
+          if (entry.text) lines.push(...entry.text.split(/\r?\n/).map(line=>'  '+line));
+        }
+      }
+      sections.push(lines.join('\n'));
+    }
+    return sections.join('\n\n---\n\n');
+  }
+
+  $('copy').addEventListener('click',async()=>{
+    const text=copyText();
+    try {
+      await navigator.clipboard.writeText(text);
+      $('manual').hidden=true;
+      $('status').textContent='편집 요청 '+requestCount()+'건을 복사했습니다.';
+    } catch {
+      $('manual').hidden=false;
+      $('copy-text').value=text;
+      $('copy-text').select();
+    }
+  });
+  $('reset').addEventListener('click',()=>{
+    if (!window.confirm('모든 영상의 삭제 체크, 수정 메모, 자막 요청을 초기화할까요?')) return;
+
+    selected.clear();
+    notes.clear();
+    subtitleEdits.clear();
+    let message = '편집 요청을 모두 초기화했습니다.';
+    try {
+      for (const storageKey of [key,editKey,subtitleKey]) localStorage.removeItem(storageKey);
+    } catch {
+      message = '현재 화면의 편집 요청을 초기화했습니다.';
+    }
+    $('manual').hidden = true;
+    $('copy-text').value = '';
+    renderChapters();
+    syncCaptionRemovals();
+    renderRequests();
+    updateCounts();
+    $('status').textContent = message;
+  });
+
+  videos.forEach((video,index)=>{
+    const tab=document.createElement('button');
+    tab.type='button';
+    tab.className='tab';
+    tab.textContent=video.label;
+    const count=document.createElement('span');
+    count.className='count';
+    tab.append(count);
+    tab.addEventListener('click',()=>chooseVideo(index));
+    $('videos').append(tab);
+  });
+  chooseVideo(0);
+})();
+</script>
+</body>
+</html>
